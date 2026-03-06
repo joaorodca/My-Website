@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Creative World</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        
+        :root {
+            --site-bg: #f1f0ee;
+        }
+
+        body, html {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: var(--site-bg);
+            transition: background-color 0.3s ease;
+        }
+
+        /* Standard scrollbar hiding */
+        ::-webkit-scrollbar { display: none; }
+        body { -ms-overflow-style: none; scrollbar-width: none; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        #page-container {
+            width: 300vw;
+            height: 300vh;
+            position: relative;
+            transform: translate(-100vw, -100vh);
+            transition: transform 1.2s cubic-bezier(0.77, 0, 0.175, 1);
+        }
+
+        .page-section {
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            background-color: var(--site-bg);
+            padding: 5rem;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.3s ease;
+        }
+
+        #about { top: 0; left: 100vw; }
+        #prints { top: 100vh; left: 0; }
+        #home { top: 100vh; left: 100vw; padding: 0; }
+        #ceramics { top: 100vh; left: 200vw; }
+        #gallery { top: 200vh; left: 100vw; }
+
+        .frame-nav {
+            position: absolute;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: transparent;
+            color: #111;
+            font-size: 1.125rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            opacity: 0.7;
+            font-weight: 600;
+            transition: opacity 0.3s ease, font-weight 0.3s ease;
+            border: none;
+            font-family: 'Inter', sans-serif;
+        }
+        .frame-nav:hover { opacity: 1; font-weight: 800; }
+        
+        .frame-nav.top, .frame-nav.bottom { top: 0; left: 0; right: 0; height: 5rem; }
+        .frame-nav.bottom { top: auto; bottom: 0; }
+        .frame-nav.left, .frame-nav.right { top: 5rem; left: 0; bottom: 5rem; width: 5rem; }
+        .frame-nav.right { left: auto; right: 0; }
+
+        #carousel-image {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            transition: opacity 1s ease-in-out;
+        }
+
+        .draggable-page-item {
+            position: absolute;
+            cursor: grab;
+            user-select: none;
+            z-index: 10;
+        }
+        .draggable-page-item:active { cursor: grabbing; z-index: 20; }
+
+        .store-item {
+            background-color: #ffffff; 
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeIn 0.5s ease-out forwards;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .store-item:hover { transform: translateY(-5px); }
+
+        @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+
+        .gallery-columns {
+            column-count: 3;
+            column-gap: 1.5rem;
+            width: 100%;
+        }
+        
+        .gallery-item {
+            break-inside: avoid;
+            margin-bottom: 1.5rem;
+            width: 100%;
+            cursor: zoom-in;
+            transition: transform 0.2s;
+            display: block;
+            background-color: #fff;
+        }
+
+        #cart-bubble {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 998;
+            cursor: pointer;
+            transform: scale(1.2);
+            transition: transform 0.2s;
+        }
+        #cart-item-count {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            background-color: #111;
+            color: white;
+            font-size: 0.7rem;
+            font-weight: bold;
+            width: 1.2rem;
+            height: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background-color: rgba(255, 255, 255, 0.4); 
+            backdrop-filter: blur(8px);
+            transition: opacity 0.3s ease;
+        }
+
+        #detail-modal-wrapper {
+            position: fixed;
+            inset: 0;
+            z-index: 1001;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            place-items: safe center;
+            padding: 10vw; 
+            transition: opacity 0.3s, transform 0.4s cubic-bezier(0.77, 0, 0.175, 1);
+        }
+
+        #item-detail-modal-card {
+            background: white;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        /* Admin UI Styles */
+        #admin-panel {
+            position: fixed;
+            bottom: 1.5rem;
+            left: 1.5rem;
+            z-index: 1500;
+        }
+        #admin-btn {
+            background: white;
+            border: 1px solid #ddd;
+            padding: 0.5rem 1rem;
+            font-size: 0.7rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            opacity: 0.4;
+            transition: opacity 0.3s;
+        }
+        #admin-btn:hover { opacity: 1; }
+
+        .admin-tab-btn {
+            padding: 0.75rem 1.5rem;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border-bottom: 2px solid transparent;
+        }
+        .admin-tab-btn.active {
+            border-bottom-color: black;
+        }
+
+        select, input, textarea {
+            border: 1px solid #eee;
+            padding: 0.75rem;
+            font-size: 0.875rem;
+            width: 100%;
+            background: #fafafa;
+        }
+        
+        label {
+            display: block;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.25rem;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="page-container">
+        <!-- ===== HOME PAGE (CENTER) ===== -->
+        <div id="home" class="page-section">
+            <button data-target="about" class="frame-nav top">ABOUT</button>
+            <button data-target="prints" class="frame-nav left">
+                <span class="transform -rotate-90 whitespace-nowrap">PRINT STORE</span>
+            </button>
+            <button data-target="ceramics" class="frame-nav right">
+                <span class="transform rotate-90 whitespace-nowrap">CERAMICS STORE</span>
+            </button>
+            <button data-target="gallery" class="frame-nav bottom">GALLERY</button>
+            <div class="w-full h-full flex items-center justify-center p-20 box-border">
+                <img id="carousel-image" src="" alt="Portfolio Showcase" class="opacity-0"/>
+            </div>
+        </div>
+
+        <!-- ===== ABOUT PAGE (TOP) ===== -->
+        <div id="about" class="page-section">
+            <button data-target="home" class="frame-nav bottom">HOME</button>
+            <div class="relative w-full h-full"> 
+                <div id="about-photo-card" class="draggable-page-item overflow-hidden bg-white shadow-sm" style="top: 20%; left: 15%; width: 300px; height: 400px;">
+                    <img id="about-img-target" src="https://placehold.co/300x400/eeeeee/333333?text=Me" alt="A photo of me" class="w-full h-full object-cover">
+                </div>
+                <div id="about-bio-card" class="draggable-page-item bg-white p-8 max-w-lg shadow-sm" style="top: 30%; left: 40%;">
+                    <h2 class="text-3xl font-bold mb-4 tracking-tighter">About Me</h2>
+                    <p id="about-bio-target" class="text-lg text-gray-700 leading-relaxed font-light">
+                        Loading bio...
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== CERAMICS STORE (RIGHT) ===== -->
+        <div id="ceramics" class="page-section">
+            <button data-target="home" class="frame-nav left">
+                <span class="transform -rotate-90 whitespace-nowrap">HOME</span>
+            </button>
+            <div class="w-full h-full overflow-y-auto no-scrollbar pt-16 pb-16">
+                <div id="ceramics-grid" class="grid grid-cols-1 md:grid-cols-3 gap-12 max-w-6xl mx-auto"></div>
+            </div>
+        </div>
+        
+        <!-- ===== PRINT STORE (LEFT) ===== -->
+        <div id="prints" class="page-section">
+            <button data-target="home" class="frame-nav right">
+                <span class="transform rotate-90 whitespace-nowrap">HOME</span>
+            </button>
+            <div class="w-full h-full overflow-y-auto no-scrollbar pt-16 pb-16">
+                <div id="prints-grid" class="grid grid-cols-1 md:grid-cols-3 gap-12 max-w-6xl mx-auto"></div>
+            </div>
+        </div>
+
+        <!-- ===== GALLERY PAGE (BOTTOM) ===== -->
+        <div id="gallery" class="page-section" style="padding: 0; display: block;">
+            <div class="w-full h-full overflow-y-auto no-scrollbar px-[1.5rem]">
+                <button data-target="home" class="frame-nav relative w-full h-[5rem]">HOME</button>
+                <div id="gallery-grid" class="gallery-columns pb-16"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Panel Entry (Hidden by default) -->
+    <div id="admin-panel" class="hidden">
+        <button id="admin-btn" onclick="openAdmin()">Manage Site</button>
+    </div>
+
+    <!-- Secret Login Modal -->
+    <div id="secret-login-modal" class="hidden fixed inset-0 z-[5000] flex items-center justify-center p-6 bg-white">
+        <div class="w-full max-w-md space-y-8 text-center">
+            <h2 class="text-2xl font-black uppercase tracking-widest">Admin Access</h2>
+            <p class="text-xs text-gray-400 font-bold uppercase">Enter credentials to manage content</p>
+            <div class="space-y-4">
+                <input id="login-email" type="email" placeholder="Email">
+                <input id="login-password" type="password" placeholder="Password">
+                <button onclick="window.submitLogin()" class="w-full bg-black text-white py-4 font-bold text-xs uppercase tracking-widest">Login</button>
+            </div>
+            <button onclick="window.location.hash = ''" class="text-[10px] text-gray-300 uppercase font-bold mt-4 block mx-auto">Exit Admin Mode</button>
+        </div>
+    </div>
+
+    <!-- Admin Modal -->
+    <div id="admin-modal" class="hidden fixed inset-0 z-[2000] flex items-center justify-center p-6">
+        <div class="absolute inset-0 bg-black bg-opacity-40 backdrop-blur-md" onclick="closeAdmin()"></div>
+        <div class="relative bg-white w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-8 border-b flex justify-between items-center">
+                <h2 class="text-xl font-black uppercase tracking-widest">Content Manager</h2>
+                <button onclick="closeAdmin()" class="text-gray-400 hover:text-black">✕</button>
+            </div>
+            
+            <div class="flex border-b bg-gray-50">
+                <button onclick="switchAdminTab('store')" id="tab-store" class="admin-tab-btn active">Store Items</button>
+                <button onclick="switchAdminTab('gallery')" id="tab-gallery" class="admin-tab-btn">Gallery</button>
+                <button onclick="switchAdminTab('carousel')" id="tab-carousel" class="admin-tab-btn">Carousel</button>
+                <button onclick="switchAdminTab('about')" id="tab-about" class="admin-tab-btn">About Me</button>
+                <button onclick="switchAdminTab('settings')" id="tab-settings" class="admin-tab-btn">Settings</button>
+            </div>
+
+            <div id="admin-content" class="flex-grow overflow-y-auto p-10 no-scrollbar"></div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast-message" class="hidden fixed bottom-10 left-1/2 -translate-x-1/2 bg-black text-white px-6 py-3 opacity-0 -translate-y-2 text-sm font-medium z-[6000] transition-all">
+        Message
+    </div>
+
+    <!-- Lightbox -->
+    <div id="lightbox" class="fixed inset-0 z-[2001] bg-white bg-opacity-60 backdrop-filter backdrop-blur-sm flex items-center justify-center cursor-zoom-out opacity-0 pointer-events-none transition-all duration-300 ease-out" onclick="closeLightbox()">
+        <img id="lightbox-img" src="" alt="Enlarged view" class="max-w-[90%] max-h-[90%] object-contain transform scale-95 transition-transform duration-300 ease-out">
+    </div>
+
+    <!-- Cart Bubble -->
+    <div id="cart-bubble" class="hidden" onclick="openCart()">
+        <div class="p-4 bg-white border border-gray-100 relative shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-800" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+            <span id="cart-item-count" class="hidden">0</span>
+        </div>
+    </div>
+
+    <!-- Modal Backdrop -->
+    <div id="modal-backdrop" class="hidden modal-backdrop" onclick="closeAllModals()"></div>
+
+    <!-- Cart Modal -->
+    <div id="cart-modal" class="hidden fixed z-[1100] w-full max-w-lg bg-white shadow-2xl overflow-hidden" style="top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.95); opacity: 0; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);">
+        <div class="flex flex-col h-full max-h-[80vh]">
+            <div class="p-8 border-b border-gray-100 flex justify-between items-center">
+                <h2 class="text-2xl font-bold text-gray-900 tracking-tight uppercase">YOUR CART</h2>
+                <button onclick="closeCart()" class="text-gray-400 hover:text-black">✕</button>
+            </div>
+            <div id="cart-items-list" class="flex-grow overflow-y-auto p-6 no-scrollbar"></div>
+            <div class="p-8 border-t border-gray-100 bg-gray-50 flex justify-between items-center">
+                <div>
+                    <span class="text-xs uppercase tracking-widest text-gray-400 font-bold">Total</span>
+                    <span id="cart-total-price" class="text-3xl font-bold text-black block">€0.00</span>
+                </div>
+                <button class="bg-black text-white px-10 py-4 font-bold tracking-widest text-sm hover:bg-gray-800 transition">BUY</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Item Detail -->
+    <div id="detail-modal-wrapper" class="hidden no-scrollbar translate-y-full opacity-0">
+        <div id="item-detail-modal-card">
+            <div class="bg-white p-10 flex justify-between items-center">
+                <h2 id="item-detail-title-static" class="text-3xl font-black text-gray-900 tracking-tighter uppercase">ITEM DETAIL</h2>
+                <button onclick="closeItemDetail()" class="text-black hover:opacity-50 transition">✕</button>
+            </div>
+            <div class="px-10 pb-0 w-full flex flex-col md:flex-row gap-10">
+                <div class="md:w-[60%] flex flex-col space-y-10" id="item-detail-photos-stack">
+                    <img id="item-detail-img" src="" class="w-full aspect-square object-cover cursor-zoom-in" onclick="openLightbox(this.src)">
+                    <div id="item-detail-extra-imgs-container" class="flex flex-col space-y-10"></div>
+                    <div class="h-10"></div>
+                </div>
+                <div class="md:w-[40%] flex flex-col">
+                    <div class="flex justify-between items-center mb-10 h-12">
+                        <span id="item-detail-price" class="text-base font-bold text-black tracking-tight">€0.00</span>
+                        <button id="item-detail-add-btn" class="border border-black text-black px-6 py-3 font-bold text-xs tracking-widest hover:bg-black hover:text-white transition whitespace-nowrap hidden uppercase">ADD TO CART</button>
+                    </div>
+                    <div id="variant-selector-container" class="mb-10 hidden">
+                        <label class="text-[10px] uppercase font-bold text-gray-400 mb-2 block">Select Option</label>
+                        <select id="variant-select" class="w-full p-4 border border-gray-100 bg-white text-sm font-medium focus:outline-none"></select>
+                    </div>
+                    <div><p id="item-detail-desc" class="text-lg text-gray-700 leading-relaxed font-light whitespace-pre-line"></p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, addDoc, deleteDoc, onSnapshot, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- CONFIGURATION ---
+        // Replace 'manualConfig' with your object from the Firebase Console to go live!
+        const manualConfig = 
+  apiKey: "AIzaSyDYkrCgHZWzQCrcbXJGgJNMU69maqOCyC0",
+  authDomain: "website-f3ead.firebaseapp.com",
+  projectId: "website-f3ead",
+  storageBucket: "website-f3ead.firebasestorage.app",
+  messagingSenderId: "974995564396",
+  appId: "1:974995564396:web:f363665816ffb9cdcd7549",
+  measurementId: "G-J2FQJW9J2B"; 
+        const firebaseConfig = manualConfig || (typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null);
+        
+        if (!firebaseConfig) {
+            console.error("Firebase config missing. Please follow the Deployment Guide.");
+        }
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'portfolio-world';
+
+        // Variables
+        let ceramics = [];
+        let prints = [];
+        let gallery = [];
+        let carousel = [];
+        let siteSettings = { backgroundColor: '#f1f0ee' };
+        let aboutData = { bio: '', photoUrl: 'https://placehold.co/300x400/eeeeee/333333?text=Me' };
+        let cartItems = [];
+        let currentTab = 'store';
+        let adminVariants = [];
+
+        // UI Cache
+        let cartModal, modalBackdrop, detailWrapper, cartBubble, cartCount, cartList, cartTotal, secretModal, adminPanel;
+
+        // --- AUTH & SYNC ---
+        async function initAuth() {
+            const checkAdminRoute = () => {
+                if (window.location.hash === '#admin') {
+                    secretModal.classList.remove('hidden');
+                } else {
+                    secretModal.classList.add('hidden');
+                    if (!auth.currentUser || auth.currentUser.isAnonymous) {
+                         signInAnonymously(auth).catch(e => console.log("Anon login failed", e));
+                    }
+                }
+            };
+
+            window.addEventListener('hashchange', checkAdminRoute);
+            checkAdminRoute();
+        }
+
+        function initSync(user) {
+            if (!user) return;
+
+            if (!user.isAnonymous) {
+                adminPanel.classList.remove('hidden');
+                secretModal.classList.add('hidden');
+            } else {
+                adminPanel.classList.add('hidden');
+            }
+
+            // Database Listeners
+            onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'main'), (snap) => {
+                if (snap.exists()) {
+                    siteSettings = snap.data();
+                    document.documentElement.style.setProperty('--site-bg', siteSettings.backgroundColor);
+                }
+            }, (e) => {});
+
+            onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'content', 'about'), (snap) => {
+                if (snap.exists()) {
+                    aboutData = snap.data();
+                    document.getElementById('about-bio-target').textContent = aboutData.bio;
+                    document.getElementById('about-img-target').src = aboutData.photoUrl;
+                }
+            }, (e) => {});
+
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'ceramics'), (snap) => {
+                ceramics = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+                renderStore();
+            }, (e) => {});
+
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'prints'), (snap) => {
+                prints = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+                renderStore();
+            }, (e) => {});
+
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'gallery'), (snap) => {
+                gallery = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+                renderGallery();
+            }, (e) => {});
+
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'carousel'), (snap) => {
+                carousel = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+            }, (e) => {});
+        }
+
+        window.submitLogin = async () => {
+            const email = document.getElementById('login-email').value;
+            const pass = document.getElementById('login-password').value;
+            if (!email || !pass) return showToast("Enter credentials");
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+                showToast("Logged in as Admin");
+            } catch (err) {
+                showToast("Login failed. Check your password.");
+            }
+        };
+
+        // --- DRAGGABLE LOGIC ---
+        function initDraggables() {
+            document.querySelectorAll('.draggable-page-item').forEach(item => {
+                let isDragging = false;
+                let ox, oy;
+                const parent = item.parentElement; 
+                
+                item.addEventListener('mousedown', (e) => {
+                    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'SELECT') return;
+                    isDragging = true;
+                    const rect = item.getBoundingClientRect();
+                    ox = e.clientX - rect.left;
+                    oy = e.clientY - rect.top;
+                    item.style.cursor = 'grabbing';
+                    e.preventDefault();
+                });
+
+                document.addEventListener('mousemove', (e) => {
+                    if (!isDragging) return;
+                    const parentRect = parent.getBoundingClientRect();
+                    let nl = e.clientX - parentRect.left - ox;
+                    let nt = e.clientY - parentRect.top - oy;
+                    nl = Math.max(0, Math.min(nl, parent.clientWidth - item.offsetWidth));
+                    nt = Math.max(0, Math.min(nt, parent.clientHeight - item.offsetHeight));
+                    item.style.left = `${nl}px`;
+                    item.style.top = `${nt}px`;
+                });
+
+                document.addEventListener('mouseup', () => { 
+                    isDragging = false; 
+                    item.style.cursor = 'grab'; 
+                });
+            });
+        }
+
+        // --- UI FUNCTIONS ---
+        window.openCart = () => {
+            modalBackdrop.classList.remove('hidden');
+            cartModal.classList.remove('hidden');
+            cartModal.style.display = 'block';
+            setTimeout(() => {
+                cartModal.style.opacity = '1';
+                cartModal.style.transform = 'translate(-50%, -50%) scale(1)';
+            }, 10);
+        };
+
+        window.closeCart = () => {
+            cartModal.style.opacity = '0';
+            cartModal.style.transform = 'translate(-50%, -50%) scale(0.95)';
+            setTimeout(() => {
+                cartModal.classList.add('hidden');
+                cartModal.style.display = 'none';
+                if(detailWrapper.classList.contains('hidden')) modalBackdrop.classList.add('hidden');
+            }, 300);
+        };
+
+        window.openItemDetail = (id) => {
+            const it = [...ceramics, ...prints].find(p => p.id === id);
+            if (!it) return;
+            document.getElementById('item-detail-title-static').textContent = it.title;
+            document.getElementById('item-detail-img').src = it.img;
+            document.getElementById('item-detail-desc').textContent = it.desc || '';
+            const variantContainer = document.getElementById('variant-selector-container');
+            const variantSelect = document.getElementById('variant-select');
+            const priceEl = document.getElementById('item-detail-price');
+            const btn = document.getElementById('item-detail-add-btn');
+
+            if (it.variants && it.variants.length > 1) {
+                variantContainer.classList.remove('hidden');
+                btn.classList.add('hidden'); 
+                const prices = it.variants.map(v => v.price);
+                const min = Math.min(...prices);
+                const max = Math.max(...prices);
+                priceEl.textContent = min === max ? `€${min.toFixed(2)}` : `€${min.toFixed(2)} - €${max.toFixed(2)}`;
+                variantSelect.innerHTML = `<option value="">Choose an option...</option>` + 
+                    it.variants.map(v => `<option value="${v.name}" data-price="${v.price}">${v.name} - €${v.price.toFixed(2)}</option>`).join('');
+                variantSelect.onchange = () => {
+                    const opt = variantSelect.options[variantSelect.selectedIndex];
+                    if (opt.value) {
+                        const p = parseFloat(opt.dataset.price);
+                        priceEl.textContent = `€${p.toFixed(2)}`;
+                        btn.classList.remove('hidden');
+                        btn.onclick = () => addToCart(it.id, { name: opt.value, price: p });
+                    } else {
+                        btn.classList.add('hidden');
+                        priceEl.textContent = min === max ? `€${min.toFixed(2)}` : `€${min.toFixed(2)} - €${max.toFixed(2)}`;
+                    }
+                };
+            } else {
+                variantContainer.classList.add('hidden');
+                btn.classList.remove('hidden');
+                const p = it.variants && it.variants.length === 1 ? it.variants[0].price : (it.price || 0);
+                priceEl.textContent = `€${p.toFixed(2)}`;
+                btn.onclick = () => addToCart(it.id, it.variants && it.variants.length === 1 ? it.variants[0] : null);
+            }
+            modalBackdrop.classList.remove('hidden');
+            detailWrapper.classList.remove('hidden');
+            detailWrapper.scrollTop = 0;
+            setTimeout(() => { detailWrapper.classList.remove('translate-y-full', 'opacity-0'); }, 10);
+        };
+
+        window.closeItemDetail = () => {
+            detailWrapper.classList.add('translate-y-full', 'opacity-0');
+            setTimeout(() => {
+                detailWrapper.classList.add('hidden');
+                if (cartModal.classList.contains('hidden')) modalBackdrop.classList.add('hidden');
+            }, 300);
+        };
+
+        window.closeAllModals = () => { window.closeCart(); window.closeItemDetail(); };
+
+        function renderStore() {
+            const cer = document.getElementById('ceramics-grid');
+            const pri = document.getElementById('prints-grid');
+            const card = (it) => {
+                let priceDisplay = "€0.00";
+                if (it.variants && it.variants.length > 1) {
+                    const min = Math.min(...it.variants.map(v => v.price));
+                    priceDisplay = `from €${min.toFixed(2)}`;
+                } else if (it.variants && it.variants.length === 1) {
+                    priceDisplay = `€${it.variants[0].price.toFixed(2)}`;
+                } else if (it.price) {
+                    priceDisplay = `€${it.price.toFixed(2)}`;
+                }
+                return `<div class="store-item overflow-hidden" onclick="openItemDetail('${it.id}')">
+                    <img src="${it.img}" class="w-full h-80 object-cover">
+                    <div class="p-6">
+                        <h3 class="text-xs font-black uppercase tracking-widest mb-1">${it.title}</h3>
+                        <p class="text-[10px] text-gray-400 font-medium mb-3 line-clamp-1">${it.desc || ''}</p>
+                        <span class="text-sm font-bold text-black">${priceDisplay}</span>
+                    </div>
+                </div>`;
+            };
+            if(cer) cer.innerHTML = ceramics.map(card).join('');
+            if(pri) pri.innerHTML = prints.map(card).join('');
+        }
+
+        function renderGallery() {
+            const grid = document.getElementById('gallery-grid');
+            if(grid) grid.innerHTML = gallery.map(g => `<img src="${g.url}" class="gallery-item" onclick="openLightbox('${g.url}')">`).join('');
+        }
+
+        function renderCart() {
+            cartBubble.classList.toggle('hidden', cartItems.length === 0);
+            cartCount.textContent = cartItems.length;
+            let tot = 0;
+            cartList.innerHTML = cartItems.map(i => {
+                const p = i.selectedVariant ? i.selectedVariant.price : i.price;
+                tot += p;
+                return `<div class="flex items-center p-4 border-b">
+                    <img src="${i.img}" class="w-16 h-16 object-cover mr-4">
+                    <div class="flex-grow"><h4 class="text-xs font-bold uppercase">${i.title}</h4>${i.selectedVariant ? `<p class="text-[10px] text-gray-400 font-bold uppercase">${i.selectedVariant.name}</p>` : ''}<p class="text-sm font-bold">€${p.toFixed(2)}</p></div>
+                    <button onclick="removeFromCart('${i.cartId}')" class="text-[10px] font-black opacity-30 uppercase">Remove</button>
+                </div>`;
+            }).join('');
+            cartTotal.textContent = `€${tot.toFixed(2)}`;
+        }
+
+        window.addToCart = (id, variant = null) => {
+            const it = [...ceramics, ...prints].find(p => p.id === id);
+            const cartId = variant ? `${id}-${variant.name}` : id;
+            if (cartItems.find(c => c.cartId === cartId)) { showToast("Already in cart"); return; }
+            cartItems.push({ ...it, cartId, selectedVariant: variant, price: variant ? variant.price : it.price });
+            renderCart();
+            showToast("Added to cart!");
+            window.closeItemDetail();
+            window.openCart();
+        };
+
+        window.removeFromCart = (cid) => { cartItems = cartItems.filter(i => i.cartId !== cid); renderCart(); };
+
+        function showToast(m) {
+            const t = document.getElementById('toast-message');
+            t.textContent = m;
+            t.classList.remove('hidden');
+            setTimeout(() => { t.classList.add('opacity-100', 'translate-y-0'); }, 10);
+            setTimeout(() => { t.classList.remove('opacity-100', 'translate-y-0'); t.classList.add('opacity-0'); setTimeout(() => t.classList.add('hidden'), 300); }, 3000);
+        }
+
+        // --- ADMIN DASHBOARD ---
+        window.openAdmin = () => { document.getElementById('admin-modal').classList.remove('hidden'); adminVariants = []; switchAdminTab(currentTab); };
+        window.closeAdmin = () => document.getElementById('admin-modal').classList.add('hidden');
+        window.switchAdminTab = (tab) => {
+            currentTab = tab;
+            document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`tab-${tab}`).classList.add('active');
+            renderAdminContent();
+        };
+
+        function renderAdminContent() {
+            const container = document.getElementById('admin-content');
+            if (currentTab === 'store') {
+                container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+                        <div class="space-y-6"><h3 class="text-xs font-black uppercase tracking-widest">New Product</h3><div class="space-y-4">
+                                <div><label>Type</label><select id="new-type"><option value="ceramics">Ceramics</option><option value="prints">Prints</option></select></div>
+                                <div><label>Title</label><input id="new-title" type="text" placeholder="Product Name"></div>
+                                <div><label>Image URL</label><input id="new-img" type="text" placeholder="https://..."></div>
+                                <div><label>Description</label><textarea id="new-desc"></textarea></div>
+                                <div class="bg-gray-50 p-6 border border-gray-100"><h4 class="text-[10px] font-black uppercase tracking-widest mb-4">Pricing</h4><div class="flex gap-2 mb-4"><div class="flex-grow"><label>Label</label><input id="v-name" type="text"></div><div class="w-32"><label>Price</label><input id="v-price" type="number" step="0.01"></div><div class="flex items-end"><button onclick="window.addVariantToBuilder()" class="bg-black text-white h-[45px] px-4 font-bold text-xs uppercase">Add</button></div></div><div id="variants-list" class="space-y-1"></div></div>
+                                <button onclick="window.submitProduct()" class="w-full bg-black text-white py-4 font-bold text-xs uppercase tracking-widest">Publish</button>
+                        </div></div>
+                        <div class="space-y-6"><h3 class="text-xs font-black uppercase tracking-widest">Inventory</h3><div class="space-y-2 max-h-[500px] overflow-y-auto pr-4">${[...ceramics, ...prints].map(i => `<div class="flex justify-between items-center p-3 border text-xs"><span>${i.title}</span><button onclick="window.deleteItem('${i.type}','${i.id}')" class="text-red-500 font-bold uppercase">Delete</button></div>`).join('')}</div></div></div>`;
+                renderVariantsList();
+            } else if (currentTab === 'gallery') {
+                container.innerHTML = `<div class="space-y-6"><div class="flex gap-2"><input id="new-gal" type="text" placeholder="URL"><button onclick="window.submitGallery()" class="bg-black text-white px-6 uppercase text-xs font-bold">Add</button></div><div class="grid grid-cols-4 gap-4">${gallery.map(g => `<div class="relative group aspect-square"><img src="${g.url}" class="w-full h-full object-cover"><button onclick="window.deleteGalleryItem('${g.id}')" class="absolute inset-0 bg-red-500 bg-opacity-80 text-white opacity-0 group-hover:opacity-100 uppercase text-[10px] font-bold">Delete</button></div>`).join('')}</div></div>`;
+            } else if (currentTab === 'carousel') {
+                container.innerHTML = `<div class="space-y-6"><div class="flex gap-2"><input id="new-car" type="text" placeholder="Home URL"><button onclick="window.submitCarousel()" class="bg-black text-white px-6 uppercase text-xs font-bold">Add</button></div><div class="grid grid-cols-4 gap-4">${carousel.map(c => `<div class="relative group aspect-video"><img src="${c.url}" class="w-full h-full object-cover"><button onclick="window.deleteCarouselItem('${c.id}')" class="absolute inset-0 bg-red-500 bg-opacity-80 text-white opacity-0 group-hover:opacity-100 uppercase text-[10px] font-bold">Delete</button></div>`).join('')}</div></div>`;
+            } else if (currentTab === 'about') {
+                container.innerHTML = `<div class="max-w-xl space-y-6"><h3 class="text-xs font-black uppercase tracking-widest">Edit About Me</h3><div class="space-y-4"><div><label>Photo URL</label><input id="edit-about-photo" type="text" value="${aboutData.photoUrl}"></div><div><label>Bio</label><textarea id="edit-about-bio" rows="8">${aboutData.bio}</textarea></div><button onclick="window.submitAboutUpdate()" class="bg-black text-white px-10 py-4 font-bold text-xs uppercase tracking-widest">Save</button></div></div>`;
+            } else if (currentTab === 'settings') {
+                container.innerHTML = `<div class="max-w-xs"><label>BG Color</label><input type="color" value="${siteSettings.backgroundColor}" onchange="window.updateBg(this.value)"></div>`;
+            }
+        }
+
+        window.addVariantToBuilder = () => {
+            const n = document.getElementById('v-name').value, p = parseFloat(document.getElementById('v-price').value);
+            if (!n || isNaN(p)) return showToast("Enter name and price");
+            adminVariants.push({ name: n, price: p });
+            document.getElementById('v-name').value = ''; document.getElementById('v-price').value = '';
+            renderVariantsList();
+        };
+        window.removeVariantFromBuilder = (idx) => { adminVariants.splice(idx, 1); renderVariantsList(); };
+        function renderVariantsList() { const list = document.getElementById('variants-list'); if (list) list.innerHTML = adminVariants.map((v, i) => `<div class="flex justify-between items-center p-2 bg-white border text-xs"><span>${v.name} — €${v.price.toFixed(2)}</span><button onclick="window.removeVariantFromBuilder(${i})" class="text-red-400">✕</button></div>`).join(''); }
+
+        window.submitProduct = async () => {
+            const t = document.getElementById('new-type').value, title = document.getElementById('new-title').value, img = document.getElementById('new-img').value, desc = document.getElementById('new-desc').value;
+            if(!title || !img || adminVariants.length === 0) return showToast("Missing fields");
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', t), { title, img, desc, type: t, variants: adminVariants, price: adminVariants[0].price });
+            adminVariants = []; showToast("Published!"); renderAdminContent();
+        };
+
+        window.submitAboutUpdate = async () => {
+            const b = document.getElementById('edit-about-bio').value, p = document.getElementById('edit-about-photo').value;
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'content', 'about'), { bio: b, photoUrl: p });
+            showToast("Saved!");
+        };
+
+        window.deleteItem = async (t, id) => { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', t, id)); showToast("Deleted"); renderAdminContent(); };
+        window.submitGallery = async () => { const u = document.getElementById('new-gal').value; if(u) await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'gallery'), { url: u }); renderAdminContent(); };
+        window.deleteGalleryItem = async (id) => { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'gallery', id)); renderAdminContent(); };
+        window.submitCarousel = async () => { const u = document.getElementById('new-car').value; if(u) await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'carousel'), { url: u }); renderAdminContent(); };
+        window.deleteCarouselItem = async (id) => { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'carousel', id)); renderAdminContent(); };
+        window.updateBg = async (v) => { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'main'), { backgroundColor: v }); };
+
+        // --- CORE INITIALIZATION ---
+        async function startApp() {
+            cartModal = document.getElementById('cart-modal');
+            modalBackdrop = document.getElementById('modal-backdrop');
+            detailWrapper = document.getElementById('detail-modal-wrapper');
+            cartBubble = document.getElementById('cart-bubble');
+            cartCount = document.getElementById('cart-item-count');
+            cartList = document.getElementById('cart-items-list');
+            cartTotal = document.getElementById('cart-total-price');
+            secretModal = document.getElementById('secret-login-modal');
+            adminPanel = document.getElementById('admin-panel');
+
+            await initAuth();
+            onAuthStateChanged(auth, initSync);
+            initDraggables();
+
+            document.querySelectorAll('[data-target]').forEach(b => {
+                b.onclick = () => {
+                    const t = b.getAttribute('data-target');
+                    const pc = document.getElementById('page-container');
+                    if(t==='about') pc.style.transform = 'translate(-100vw, 0)';
+                    else if(t==='prints') pc.style.transform = 'translate(0, -100vh)';
+                    else if(t==='ceramics') pc.style.transform = 'translate(-200vw, -100vh)';
+                    else if(t==='gallery') pc.style.transform = 'translate(-100vw, -200vh)';
+                    else pc.style.transform = 'translate(-100vw, -100vh)';
+                }
+            });
+
+            const hero = document.getElementById('carousel-image');
+            let idx = 0;
+            setInterval(async () => {
+                if(carousel.length > 0) {
+                    hero.classList.add('opacity-0');
+                    await new Promise(r => setTimeout(r, 1000));
+                    idx = (idx + 1) % carousel.length;
+                    hero.src = carousel[idx].url;
+                    hero.classList.remove('opacity-0');
+                }
+            }, 6000);
+        }
+
+        window.openLightbox = (src) => {
+            const lb = document.getElementById('lightbox'), lbi = document.getElementById('lightbox-img');
+            lbi.src = src; lb.classList.replace('opacity-0','opacity-100'); lb.classList.replace('pointer-events-none','pointer-events-auto');
+            lbi.style.transform = 'scale(1)';
+        };
+        window.closeLightbox = () => {
+            const lb = document.getElementById('lightbox'), lbi = document.getElementById('lightbox-img');
+            lb.classList.replace('opacity-100','opacity-0'); lb.classList.replace('pointer-events-auto','pointer-events-none');
+            lbi.style.transform = 'scale(0.95)';
+        };
+
+        window.onload = startApp;
+    </script>
+</body>
+</html>
